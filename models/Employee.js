@@ -30,6 +30,7 @@ const employeeSchema = new mongoose.Schema(
         verified: Boolean,
       },
     ],
+    certificationFileUrl: String,
     workExperience: String,
     currentRole: String,
     education: String,
@@ -42,5 +43,4 @@ const employeeSchema = new mongoose.Schema(
 );
 
 const Employee = mongoose.model('Employee', employeeSchema);
-
 export default Employee;

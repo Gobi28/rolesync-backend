@@ -12,28 +12,30 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Resolve __dirname for ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 // Middleware
 app.use(cors());
 app.use(express.json());
-app.use('/uploads', express.static('uploads')); // serve resume files
-app.use('/uploads', express.static('uploads')); // to serve files
+
+// ✅ Serve resume & certification files statically from /uploads URL
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
 app.use('/api/employees', employeeRoutes);
 
 // MongoDB Connection
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
 mongoose
   .connect(process.env.MONGO_URI, {
     dbName: 'rolesync',
   })
   .then(() => {
     console.log('✅ MongoDB connected successfully');
-    app.listen(PORT, () =>
-      console.log(`🚀 Server running on http://localhost:${PORT}`)
-    );
+    app.listen(PORT, () => {
+      console.log(`🚀 Server running at http://localhost:${PORT}`);
+    });
   })
   .catch((error) => {
     console.error('❌ MongoDB connection failed:', error.message);
