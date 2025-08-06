@@ -13,6 +13,13 @@ const employeeSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Password is required'],
     },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+    otp: String,
+    otpExpiresAt: Date,
+
     isProfileFilled: {
       type: Boolean,
       default: false,
@@ -37,9 +44,7 @@ const employeeSchema = new mongoose.Schema(
     projects: [String],
     resumeUrl: String,
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
 const Employee = mongoose.model('Employee', employeeSchema);
