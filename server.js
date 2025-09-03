@@ -5,7 +5,9 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
+// Routes
 import employeeRoutes from './routes/employeeRoutes.js';
+import authRoutes from './routes/authRoutes.js';  // <-- import
 
 dotenv.config();
 
@@ -25,6 +27,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
 app.use('/api/employees', employeeRoutes);
+app.use('/api/auth', authRoutes);  // <-- mount auth routes
 
 // MongoDB Connection
 mongoose

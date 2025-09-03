@@ -1,8 +1,23 @@
+// routes/authRoutes.js
 import express from "express";
-import { registerEmployee } from "../controllers/employeeController.js";
+import {
+  registerAdmin,
+  verifyAdminOtp,
+  loginAdmin,
+  forgotAdminPassword,
+  resetAdminPassword,
+} from '../controllers/authController.js';
+
 
 const router = express.Router();
 
-router.post("/register", registerEmployee);
+// Admin auth routes
+// ===== ADMIN AUTH ROUTES =====
+router.post('/admin/register', registerAdmin);
+router.post('/admin/verify-otp', verifyAdminOtp);
+router.post('/admin/login', loginAdmin);
+router.post('/admin/forgot-password', forgotAdminPassword);
+router.post('/admin/reset-password', resetAdminPassword);
+
 
 export default router;

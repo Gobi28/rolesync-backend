@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-dotenv.config(); // ✅ Ensure .env is loaded before using process.env
+dotenv.config();
 
 import Employee from '../models/employee.js';
 import bcrypt from 'bcryptjs';
@@ -65,7 +65,7 @@ export const registerEmployee = async (req, res) => {
       console.log(`📌 DEBUG OTP for ${email}: ${otp}`);
       return res.status(201).json({
         message: 'Account created, but failed to send OTP email. Please contact support.',
-        debugOtp: otp // remove this in production
+        debugOtp: otp // remove in production
       });
     }
 
@@ -215,17 +215,102 @@ export const submitProfile = async (req, res) => {
   }
 };
 
+// ======================
+// UPDATE PROFILE (PUT /update-profile/:id)
+// ======================
 export const updateProfile = async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
 
-    const employee = await Employee.findByIdAndUpdate(id, updates, { new: true });
+    const employee = await Employee.findById(id);
     if (!employee) return res.status(404).json({ message: 'Employee not found' });
 
-    res.status(200).json({ message: 'Profile updated', employee });
+    // Helper to safely parse JSON fields (fallback to original if not JSON)
+    const safeParse = (val, fallback) => {
+      if (val == null) return fallback;
+      if (typeof val !== 'string') return val;
+      try {
+        return JSON.parse(val);
+      } catch {
+        return fallback;
+      }
+    };
+
+    // personalDetails may arrive as JSON string
+    const pd = safeParse(req.body.personalDetails, null);
+    if (pd && (pd.name || pd.phone)) {
+      employee.personalDetails = {
+        ...employee.personalDetails,
+        ...(pd.name !== undefined ? { name: pd.name } : {}),
+        ...(pd.phone !== undefined ? { phone: pd.phone } : {}),
+      };
+    } else {
+      // fallback if someone sent plain fields (not used by current UI)
+      const { name, phone } = req.body;
+      if (name || phone) {
+        employee.personalDetails = {
+          ...employee.personalDetails,
+          ...(name ? { name } : {}),
+          ...(phone ? { phone } : {}),
+        };
+      }
+    }
+
+    // Arrays (prefer JSON; fallback to comma-separated)
+    const softSkillsParsed = safeParse(req.body.softSkills, null);
+    if (Array.isArray(softSkillsParsed)) {
+      employee.softSkills = softSkillsParsed.filter(Boolean);
+    } else if (typeof req.body.softSkills === 'string') {
+      employee.softSkills = req.body.softSkills.split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    const techSkillsParsed = safeParse(req.body.technicalSkills, null);
+    if (Array.isArray(techSkillsParsed)) {
+      employee.technicalSkills = techSkillsParsed.filter(Boolean);
+    } else if (typeof req.body.technicalSkills === 'string') {
+      employee.technicalSkills = req.body.technicalSkills.split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    const certsParsed = safeParse(req.body.certifications, null);
+    if (Array.isArray(certsParsed)) {
+      // Expect [{name: string, verified?: boolean}]
+      employee.certifications = certsParsed
+        .map(c => (typeof c === 'string' ? { name: c } : c))
+        .filter(c => c?.name);
+    } else if (typeof req.body.certifications === 'string') {
+      employee.certifications = req.body.certifications
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(name => ({ name }));
+    }
+
+    const projectsParsed = safeParse(req.body.projects, null);
+    if (Array.isArray(projectsParsed)) {
+      employee.projects = projectsParsed.filter(Boolean);
+    } else if (typeof req.body.projects === 'string') {
+      employee.projects = req.body.projects.split(',').map(p => p.trim()).filter(Boolean);
+    }
+
+    // Simple scalar fields
+    if (req.body.education !== undefined) employee.education = req.body.education;
+    if (req.body.workExperience !== undefined) employee.workExperience = req.body.workExperience;
+    if (req.body.currentRole !== undefined) employee.currentRole = req.body.currentRole;
+    if (req.body.email !== undefined) employee.email = req.body.email; // only if you allow email change
+
+    // Files
+    if (req.files?.resume?.[0]) {
+      employee.resumeUrl = `/uploads/${req.files.resume[0].filename}`;
+    }
+    if (req.files?.certificationFile?.[0]) {
+      employee.certificationFileUrl = `/uploads/${req.files.certificationFile[0].filename}`;
+    }
+
+    const saved = await employee.save();
+    res.status(200).json({ message: 'Profile updated successfully', employee: saved });
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    console.error("Update error:", error);
+    res.status(500).json({ message: 'Server error during profile update' });
   }
 };
 
